@@ -5,7 +5,7 @@ import createEmotionCache from "../src/utils/create-emotion-cache";
 
 const IMAGE_STORAGE_ORIGIN =
   process.env.NEXT_PUBLIC_IMAGE_STORAGE_ORIGIN ||
-  "https://blaban-storage-prod-895207965108-eu-central-1-an.s3.eu-central-1.amazonaws.com";
+  "https://dhvtz4cd2m0vw.cloudfront.net";
 
 class CustomDocument extends Document {
   render() {

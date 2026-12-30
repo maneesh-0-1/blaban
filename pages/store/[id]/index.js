@@ -13,7 +13,7 @@ import StoreDetails from "../../../src/components/store-details";
 export const DEFAULT_CONFIG_DATA = {
   business_name: "B.Laban",
   logo: "2026-07-17-6a5a110f39eaa.webp",
-  logo_full_url: "https://blaban-storage-prod-895207965108-eu-central-1-an.s3.eu-central-1.amazonaws.com/business/2026-07-17-6a5a110f39eaa.webp",
+  logo_full_url: "https://dhvtz4cd2m0vw.cloudfront.net/business/2026-07-17-6a5a110f39eaa.webp",
   address: "B.LABAN - Hawally, Kuwait.",
   phone: "+9654543256757",
   email: "support@blaban.com",
@@ -23,9 +23,9 @@ export const DEFAULT_CONFIG_DATA = {
   currency_symbol_direction: "right",
   footer_text: "© B.Laban. All rights reserved.",
   base_urls: {
-    category_image_url: "https://blaban-storage-prod-895207965108-eu-central-1-an.s3.eu-central-1.amazonaws.com/category",
-    item_image_url: "https://blaban-storage-prod-895207965108-eu-central-1-an.s3.eu-central-1.amazonaws.com/product",
-    store_cover_photo_url: "https://blaban-storage-prod-895207965108-eu-central-1-an.s3.eu-central-1.amazonaws.com/store/cover",
+    category_image_url: "https://dhvtz4cd2m0vw.cloudfront.net/category",
+    item_image_url: "https://dhvtz4cd2m0vw.cloudfront.net/product",
+    store_cover_photo_url: "https://dhvtz4cd2m0vw.cloudfront.net/store/cover",
   },
 };
 
@@ -33,8 +33,8 @@ export const DEFAULT_STORE_DETAILS = {
   id: 2,
   name: "B.Laban",
   slug: "blaban",
-  cover_photo_full_url: "https://blaban-storage-prod-895207965108-eu-central-1-an.s3.eu-central-1.amazonaws.com/store/cover/2026-09-02-6a988fb780756.webp",
-  logo_full_url: "https://blaban-storage-prod-895207965108-eu-central-1-an.s3.eu-central-1.amazonaws.com/store/2026-07-20-6a5ec3f9350e1.webp",
+  cover_photo_full_url: "https://dhvtz4cd2m0vw.cloudfront.net/store/cover/2026-09-02-6a988fb780756.webp",
+  logo_full_url: "https://dhvtz4cd2m0vw.cloudfront.net/store/2026-07-20-6a5ec3f9350e1.webp",
   module_id: 2,
   zone_id: 6,
   status: 1,

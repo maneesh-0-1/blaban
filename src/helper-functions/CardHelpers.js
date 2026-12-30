@@ -218,28 +218,28 @@ export const getReferDiscount = (
 
 
 export const S3_PRODUCT_BASE =
-  "https://blaban-storage-prod-895207965108-eu-central-1-an.s3.eu-central-1.amazonaws.com/product";
+  "https://dhvtz4cd2m0vw.cloudfront.net/product";
 
 export const KNOWN_FAMILY_IMAGES = [
   {
     pattern: /(?:جيلاتو|روما|gelato|roma|cono|كونو)/i,
-    url: "https://blaban-storage-prod-895207965108-eu-central-1-an.s3.eu-central-1.amazonaws.com/product/2026-10-19-6ad5e87205846.webp",
+    url: "https://dhvtz4cd2m0vw.cloudfront.net/product/2026-10-19-6ad5e87205846.webp",
   },
   {
     pattern: /(?:ماتيلدا|matelda)/i,
-    url: "https://blaban-storage-prod-895207965108-eu-central-1-an.s3.eu-central-1.amazonaws.com/product/2026-10-19-6ad5eb77d4734.webp",
+    url: "https://dhvtz4cd2m0vw.cloudfront.net/product/2026-10-19-6ad5eb77d4734.webp",
   },
   {
     pattern: /(?:مسحب|masahab)/i,
-    url: "https://blaban-storage-prod-895207965108-eu-central-1-an.s3.eu-central-1.amazonaws.com/product/2026-10-19-6ad600728dfcf.webp",
+    url: "https://dhvtz4cd2m0vw.cloudfront.net/product/2026-10-19-6ad600728dfcf.webp",
   },
   {
     pattern: /(?:قشطوطة|qashtota)/i,
-    url: "https://blaban-storage-prod-895207965108-eu-central-1-an.s3.eu-central-1.amazonaws.com/product/2026-10-19-6ad603e4d9b23.webp",
+    url: "https://dhvtz4cd2m0vw.cloudfront.net/product/2026-10-19-6ad603e4d9b23.webp",
   },
   {
     pattern: /(?:الغوريلا|كينج كونج|gorilla)/i,
-    url: "https://blaban-storage-prod-895207965108-eu-central-1-an.s3.eu-central-1.amazonaws.com/product/2026-10-19-6ad5e87205846.webp",
+    url: "https://dhvtz4cd2m0vw.cloudfront.net/product/2026-10-19-6ad5e87205846.webp",
   },
 ];
 
