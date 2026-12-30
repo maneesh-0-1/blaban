@@ -1,7 +1,7 @@
 import { alpha, Box, Stack, Typography, useTheme } from "@mui/material";
 import { useTranslation } from "react-i18next";
 import { getAmountWithSign } from "helper-functions/CardHelpers";
-import moment from "moment/moment";
+import dayjs from "dayjs";
 import toast from "react-hot-toast";
 import VerifiedStoreBadge from "components/cards/VerifiedStoreBadge";
 
@@ -332,12 +332,12 @@ const NewCouponCard = ({ coupon, setCopy, copy, onApply }) => {
               {t("Minimum order")} {getAmountWithSign(coupon?.min_purchase)}
             </>
           )}
-          {(moment(coupon?.start_date).isValid() ||
-            moment(coupon?.end_date).isValid()) && (
+          {(dayjs(coupon?.start_date).isValid() ||
+            dayjs(coupon?.end_date).isValid()) && (
             <>
               {". "}
-              Validity: {moment(coupon?.start_date).format("DD MMM, YYYY")}{" "}
-              {t("to")} {moment(coupon?.end_date).format("DD MMM, YYYY")}
+              Validity: {dayjs(coupon?.start_date).format("DD MMM, YYYY")}{" "}
+              {t("to")} {dayjs(coupon?.end_date).format("DD MMM, YYYY")}
             </>
           )}
         </Typography>

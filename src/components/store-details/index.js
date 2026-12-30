@@ -853,7 +853,7 @@ const StoreDetails = ({
             flexDirection: "column",
           }}
         >
-          <StoreCartSidebar storeDetails={storeDetails} />
+          {cartDrawerOpen && <StoreCartSidebar storeDetails={storeDetails} />}
         </Box>
       </Drawer>
       {proFeatureEnabled && proModalOpen && (

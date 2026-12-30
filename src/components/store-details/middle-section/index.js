@@ -21,7 +21,10 @@ import {
   CustomStackFullWidth,
 } from "styled-components/CustomStyles.style";
 import MenuOpenIcon from "@mui/icons-material/MenuOpen";
-import useGetStoreCategoriesItems, { normalizeResponse } from "../../../api-manage/hooks/react-query/stores-categories/useGetStoreCategoriesItems";
+import useGetStoreCategoriesItems, {
+  normalizeResponse,
+  fetchCatalogPage,
+} from "../../../api-manage/hooks/react-query/stores-categories/useGetStoreCategoriesItems";
 import ProductCard, { CardWrapper } from "../../cards/ProductCard";
 import NewProductCard from "../../cards/newCard/NewProductCard";
 import ProductCardSimmer from "components/Shimmer/ProductCardSimmer";
@@ -127,34 +130,17 @@ export const getLowToHigh = (data) => {
     return data;
   }
 };
-// ── CatalogSection: Renders category section with scroll-driven prefetch ──
+// ── CatalogSection: Renders category section with ref registration for scroll spy ──
 const CatalogSection = ({
   children,
   sectionKey,
   sectionRefs,
-  isNearBottom = false,
-  onNearBottom,
 }) => {
-  const { ref: inViewRef, inView } = useInView({
-    rootMargin: "300px 0px",
-    threshold: 0,
-    skip: !isNearBottom,
-  });
-
-  useEffect(() => {
-    if (inView && isNearBottom && onNearBottom) {
-      onNearBottom();
-    }
-  }, [inView, isNearBottom, onNearBottom]);
-
   return (
     <Box
       ref={(el) => {
         if (sectionRefs?.current && sectionKey) {
           sectionRefs.current[sectionKey] = el;
-        }
-        if (isNearBottom && inViewRef) {
-          inViewRef(el);
         }
       }}
     >
@@ -539,8 +525,9 @@ const MiddleSection = (props) => {
       }
     }
   };
-  const isDefaultZoneAndModule = useMemo(() => {
-    if (typeof window === "undefined") return true;
+  const [isDefaultZoneAndModule, setIsDefaultZoneAndModule] = useState(true);
+  useEffect(() => {
+    if (typeof window === "undefined") return;
     const currentZone = localStorage.getItem("zoneid");
     const currentMod = localStorage.getItem("module");
     const isDefaultZone =
@@ -554,11 +541,13 @@ const MiddleSection = (props) => {
         if (parsed?.id && String(parsed.id) !== "2") isDefaultMod = false;
       }
     } catch {}
-    return isDefaultZone && isDefaultMod;
+    if (!(isDefaultZone && isDefaultMod)) {
+      setIsDefaultZoneAndModule(false);
+    }
   }, []);
 
   const queryOptions = useMemo(() => {
-    const opts = { onSuccess: handleSuccess };
+    const opts = {};
     if (initialCatalog && isDefaultZoneAndModule) {
       opts.initialData = {
         pages: [normalizeResponse(initialCatalog)],
@@ -807,37 +796,78 @@ const MiddleSection = (props) => {
     sections,
   ]);
 
-  // React-Query automatically queries when pageParams/query keys change.
+  // Only sync search results into state.data; normal catalog pagination reads directly
+  // from data.pages (avoids re-running handleSuccess/removeDuplicates across ALL prior pages
+  // and dispatching N re-renders on every scroll batch).
+  const savedFirstPageRef = useRef(false);
   useEffect(() => {
     if (state.searchKey) {
       if (searchData?.pages?.length > 0) {
-        searchData?.pages?.forEach((item) => {
-          handleSuccess(item);
-        });
+        const lastSearchPage = searchData.pages[searchData.pages.length - 1];
+        handleSuccess(lastSearchPage);
       }
-    } else {
-      if (data?.pages?.length > 0) {
-        data?.pages?.forEach((item) => {
-          handleSuccess(item);
-        });
-      }
+    } else if (!savedFirstPageRef.current && data?.pages?.[0]?.products?.length > 0) {
+      savedFirstPageRef.current = true;
+      handleLocalStorageSave(data.pages[0].products);
     }
-  }, [data, searchData, state.categoryId]);
+  }, [data?.pages?.length, searchData, state.searchKey]);
 
   useEffect(() => {
     setOffset(1);
+    savedFirstPageRef.current = false;
   }, [storeId]);
 
-  // Scroll-driven fetch: only fetch next page when user scrolls near the bottom
+  // Scroll-driven fetch: wait for the first real scroll before fetching extra pages
+  // (keeps initial load / GTmetrix clean), then prefetch aggressively with a large
+  // rootMargin + parallel background warm-up so users don't hit a spinner while scrolling.
+  const [hasUserScrolled, setHasUserScrolled] = useState(false);
+  const prefetchedOffsetsRef = useRef(new Set());
+  useEffect(() => {
+    prefetchedOffsetsRef.current.clear();
+  }, [storeId, state.type, state.sortBy, ratingCount, filterData]);
+
+  useEffect(() => {
+    if (typeof window === "undefined") return;
+    const onFirstScroll = () => {
+      if (window.scrollY > 80) {
+        setHasUserScrolled(true);
+        window.removeEventListener("scroll", onFirstScroll);
+      }
+    };
+    window.addEventListener("scroll", onFirstScroll, { passive: true });
+    return () => window.removeEventListener("scroll", onFirstScroll);
+  }, []);
+
+  // Warm the next 2 pages in parallel in the browser/Edge cache once the user scrolls,
+  // avoiding sequential 5-6s cold-cache stalls on each scroll batch.
+  useEffect(() => {
+    if (!hasUserScrolled || !hasNextPage || state.searchKey) return;
+    const loadedCount = data?.pages?.length || 1;
+    const totalSize = data?.pages?.[0]?.total_size || 0;
+    const totalPages = totalSize > 0 ? Math.ceil(totalSize / limit) : loadedCount + 2;
+    const maxWarmOffset = Math.min(totalPages, loadedCount + 2);
+    for (let nextOff = loadedCount + 1; nextOff <= maxWarmOffset; nextOff++) {
+      if (!prefetchedOffsetsRef.current.has(nextOff)) {
+        prefetchedOffsetsRef.current.add(nextOff);
+        fetchCatalogPage({
+          ...pageParams,
+          offset: nextOff,
+          limit,
+        }).catch(() => {});
+      }
+    }
+  }, [hasUserScrolled, hasNextPage, data?.pages?.length, state.searchKey, storeId]);
+
   const { ref: scrollTriggerRef, inView: bottomInView } = useInView({
-    rootMargin: "100px 0px",
+    rootMargin: "1000px 0px",
+    skip: !hasUserScrolled,
   });
 
   useEffect(() => {
-    if (bottomInView && hasNextPage && !isFetchingNextPage && !isLoading) {
+    if (hasUserScrolled && bottomInView && hasNextPage && !isFetchingNextPage && !isLoading) {
       fetchNextPage();
     }
-  }, [bottomInView, hasNextPage, isFetchingNextPage, isLoading, fetchNextPage]);
+  }, [hasUserScrolled, bottomInView, hasNextPage, isFetchingNextPage, isLoading, fetchNextPage]);
 
   const handleCategoryId = (id) => {
     setOffset(1);
@@ -857,8 +887,13 @@ const MiddleSection = (props) => {
     dispatch({ type: ACTION.setIsSidebarOpen, payload: false });
   };
 
-  // Debounce search input → dispatch to state after 180ms (optimized for fast search)
+  // Debounce search input → dispatch to state after 180ms (skip no-op on initial empty mount)
+  const hasSearchChangedRef = useRef(false);
   useEffect(() => {
+    if (!hasSearchChangedRef.current) {
+      if (!searchInputValue) return;
+      hasSearchChangedRef.current = true;
+    }
     const timer = setTimeout(() => {
       setOffset(1);
       dispatch({ type: ACTION.setOffSet, payload: 1 });
@@ -978,7 +1013,6 @@ const MiddleSection = (props) => {
     }
   };
   return (
-    <NoSsr>
       <CustomStackFullWidth>
         {Boolean(storeId || moduleId || 2) && (
           <Grid container gap={{ xs: 0, md: 0 }} sx={{ position: "relative" }}>
@@ -1298,12 +1332,6 @@ const MiddleSection = (props) => {
                             key={section.key}
                             sectionKey={section.key}
                             sectionRefs={sectionRefs}
-                            isNearBottom={idx >= sections.length - 2}
-                            onNearBottom={() => {
-                              if (hasNextPage && !isFetchingNextPage) {
-                                fetchNextPage();
-                              }
-                            }}
                           >
                             <Stack
                               spacing={1.5}
@@ -1448,20 +1476,46 @@ const MiddleSection = (props) => {
                         </CatalogSection>
                       );
                     })}
-                      {/* Scroll trigger to fetch next batch when reaching near bottom */}
+                      {/* Load next batch only when user scrolls down or clicks Load more */}
                       {hasNextPage && (
                         <Box
                           ref={scrollTriggerRef}
                           sx={{
                             width: "100%",
-                            height: 40,
                             display: "flex",
                             alignItems: "center",
                             justifyContent: "center",
-                            py: 2,
+                            py: 2.5,
                           }}
                         >
-                          {isFetchingNextPage && <DotSpin />}
+                          {isFetchingNextPage ? (
+                            <DotSpin />
+                          ) : (
+                            <Button
+                              variant="outlined"
+                              onClick={() => {
+                                if (!isFetchingNextPage) fetchNextPage();
+                              }}
+                              sx={{
+                                borderRadius: "50px",
+                                borderColor: "#0099cc",
+                                borderWidth: "1.5px",
+                                color: "#0099cc",
+                                fontWeight: 700,
+                                textTransform: "none",
+                                fontSize: { xs: "13px", md: "14px" },
+                                px: { xs: 3.5, md: 4.5 },
+                                py: 0.75,
+                                "&:hover": {
+                                  borderColor: "#007ea8",
+                                  borderWidth: "1.5px",
+                                  backgroundColor: alpha("#0099cc", 0.08),
+                                },
+                              }}
+                            >
+                              {t("Load more")}
+                            </Button>
+                          )}
                         </Box>
                       )}
                     </Stack>
@@ -1472,7 +1526,6 @@ const MiddleSection = (props) => {
           </Grid>
         )}
       </CustomStackFullWidth>
-    </NoSsr>
   );
 };
 

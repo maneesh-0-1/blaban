@@ -24,7 +24,6 @@ import { useTranslation } from "react-i18next";
 import useScrollToTop from "../src/api-manage/hooks/custom-hooks/useScrollToTop";
 import { useEffect } from "react";
 import dynamic from "next/dynamic";
-import Script from "next/script";
 import { DM_Sans, Rubik } from "next/font/google";
 
 const dmSans = DM_Sans({
@@ -41,8 +40,14 @@ const rubik = Rubik({
   display: "swap",
 });
 
-import ModuleChecker from "../src/components/module-select/ModuleChecker";
-import ProSubscriptionExpiredModal from "../src/components/pro-plan/ProSubscriptionExpiredModal";
+const ModuleChecker = dynamic(
+  () => import("../src/components/module-select/ModuleChecker"),
+  { ssr: false }
+);
+const ProSubscriptionExpiredModal = dynamic(
+  () => import("../src/components/pro-plan/ProSubscriptionExpiredModal"),
+  { ssr: false }
+);
 
 Router.events.on("routeChangeStart", nProgress.start);
 Router.events.on("routeChangeError", nProgress.done);

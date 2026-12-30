@@ -81,6 +81,10 @@ const nextConfig = {
         destination: '/api/edge-public/react-landing-page',
       },
       {
+        source: '/backend-api/api/v1/items/suggested',
+        destination: '/api/edge-public/items/suggested',
+      },
+      {
         source: '/backend-api/api/v1/banners',
         destination: '/api/edge-public/banners',
       },

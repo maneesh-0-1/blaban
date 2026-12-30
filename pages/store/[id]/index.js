@@ -212,6 +212,41 @@ export const getStaticPaths = async () => {
   };
 };
 
+// Share in-flight/recent build-time fetches across /store/blaban and /store/2
+// so static generation doesn't double-hit the upstream Laravel backend.
+const staticPropsCache = new Map();
+const STATIC_FETCH_CACHE_TTL_MS = 60 * 1000;
+
+const fetchWithBuildDedup = (url, headers, timeoutMs = 45000) => {
+  const now = Date.now();
+  const existing = staticPropsCache.get(url);
+  if (existing && now - existing.ts < STATIC_FETCH_CACHE_TTL_MS) {
+    return existing.promise;
+  }
+
+  const promise = (async () => {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), timeoutMs);
+    try {
+      const res = await fetch(url, { headers, signal: controller.signal });
+      if (res.ok) {
+        return await res.json().catch(() => null);
+      }
+      console.warn(`[getStaticProps] Non-OK ${res.status} for ${url}`);
+      return null;
+    } catch (e) {
+      console.warn(`[getStaticProps] Failed fetching ${url}: ${e?.message || e}`);
+      staticPropsCache.delete(url);
+      return null;
+    } finally {
+      clearTimeout(timeout);
+    }
+  })();
+
+  staticPropsCache.set(url, { ts: now, promise });
+  return promise;
+};
+
 export const getStaticProps = async (context) => {
   const { id: storeParam } = context.params || {};
 
@@ -238,27 +273,14 @@ export const getStaticProps = async (context) => {
     moduleId: "2",
   };
 
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), 25000);
-
   try {
-    const fetchSafe = async (url) => {
-      try {
-        const res = await fetch(url, { headers: headersCommon, signal: controller.signal });
-        if (res.ok) return await res.json().catch(() => null);
-      } catch (e) {}
-      return null;
-    };
-
     const [configData, storeDetails, initialBanners, initialCategories, initialCatalog] = await Promise.all([
-      fetchSafe(`${baseUrl}${config_api}`),
-      fetchSafe(`${baseUrl}${store_details_api}/2`),
-      fetchSafe(`${baseUrl}${banners}?featured=all`),
-      fetchSafe(`${baseUrl}/api/v1/categories`),
-      fetchSafe(`${baseUrl}/api/v1/store-categories/items?store_id=2&offset=1&limit=20&type=all&v=full_catalog`),
+      fetchWithBuildDedup(`${baseUrl}${config_api}`, headersCommon, 20000),
+      fetchWithBuildDedup(`${baseUrl}${store_details_api}/2`, headersCommon, 20000),
+      fetchWithBuildDedup(`${baseUrl}${banners}?featured=all`, headersCommon, 20000),
+      fetchWithBuildDedup(`${baseUrl}/api/v1/categories`, headersCommon, 20000),
+      fetchWithBuildDedup(`${baseUrl}/api/v1/store-categories/items?store_id=2&offset=1&limit=20&type=all&v=full_catalog`, headersCommon, 45000),
     ]);
-
-    clearTimeout(timeout);
 
     const safeConfig = configData || DEFAULT_CONFIG_DATA;
     const safeStore = pruneStoreDetails(storeDetails) || DEFAULT_STORE_DETAILS;
@@ -285,7 +307,6 @@ export const getStaticProps = async (context) => {
       revalidate: 300,
     };
   } catch (error) {
-    clearTimeout(timeout);
     console.error("Static props fetch failed:", error.message);
     return {
       props: {

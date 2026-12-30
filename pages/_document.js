@@ -3,6 +3,10 @@ import Document, { Head, Html, Main, NextScript } from "next/document";
 import createEmotionServer from "@emotion/server/create-instance";
 import createEmotionCache from "../src/utils/create-emotion-cache";
 
+const IMAGE_STORAGE_ORIGIN =
+  process.env.NEXT_PUBLIC_IMAGE_STORAGE_ORIGIN ||
+  "https://blaban-storage-prod-895207965108-eu-central-1-an.s3.eu-central-1.amazonaws.com";
+
 class CustomDocument extends Document {
   render() {
     const { analyticsConfig = {} } = this.props;
@@ -13,6 +17,17 @@ class CustomDocument extends Document {
           {/* API backend preconnect to eliminate DNS and TLS handshake latency */}
           <link rel="preconnect" href="https://admin.domains4gulf.com" />
           <link rel="dns-prefetch" href="https://admin.domains4gulf.com" />
+          {/* Image storage preconnect (set NEXT_PUBLIC_IMAGE_STORAGE_ORIGIN when switching to CloudFront) */}
+          <link rel="preconnect" href={IMAGE_STORAGE_ORIGIN} crossOrigin="anonymous" />
+          <link rel="dns-prefetch" href={IMAGE_STORAGE_ORIGIN} />
+          {/* Preload subset icon font to avoid late icon pop-in */}
+          <link
+            rel="preload"
+            href="/fonts/uicons-subset.woff2"
+            as="font"
+            type="font/woff2"
+            crossOrigin="anonymous"
+          />
 
 
           <meta name="theme-color" content="#111827" />

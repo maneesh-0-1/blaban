@@ -1991,12 +1991,14 @@ const StoreCartSidebar = ({ storeDetails, isCartLoading = false }) => {
           setOpenAuth={setAuthOpen}
         />
       )}
-      <AuthModal
-        modalFor={modalFor}
-        setModalFor={setModalFor}
-        open={authOpen}
-        handleClose={() => setAuthOpen(false)}
-      />
+      {authOpen && (
+        <AuthModal
+          modalFor={modalFor}
+          setModalFor={setModalFor}
+          open={authOpen}
+          handleClose={() => setAuthOpen(false)}
+        />
+      )}
 
       {proFeatureEnabled && proModalOpen && (
         <ProPlanSubscriptionModal

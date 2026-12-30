@@ -131,6 +131,8 @@ export default async function handler(req) {
           headers: {
             'Content-Type': 'application/json',
             'Cache-Control': 'public, s-maxage=3600, stale-while-revalidate=86400',
+            'CDN-Cache-Control': 'public, s-maxage=3600, stale-while-revalidate=86400',
+            'Vercel-CDN-Cache-Control': 'public, s-maxage=3600, stale-while-revalidate=86400',
             'X-Edge-Cache': 'STALE-FALLBACK',
           },
         });
@@ -153,7 +155,14 @@ export default async function handler(req) {
       : [];
 
     const cleanCategoryWise = {};
-    if (rawData?.category_wise_items && typeof rawData.category_wise_items === 'object') {
+    // Avoid duplicating every product inside both `products` and `category_wise_items`
+    // (halves JSON payload size from ~93KB to ~48KB). Frontend already groups `products`
+    // by `category_id` / `category_ids` whenever `products` is non-empty.
+    if (
+      cleanProducts.length === 0 &&
+      rawData?.category_wise_items &&
+      typeof rawData.category_wise_items === 'object'
+    ) {
       Object.entries(rawData.category_wise_items).forEach(([catId, items]) => {
         cleanCategoryWise[catId] = Array.isArray(items) ? items.map(stripItem) : [];
       });
@@ -191,6 +200,8 @@ export default async function handler(req) {
         headers: {
           'Content-Type': 'application/json',
           'Cache-Control': 'public, s-maxage=3600, stale-while-revalidate=86400',
+          'CDN-Cache-Control': 'public, s-maxage=3600, stale-while-revalidate=86400',
+          'Vercel-CDN-Cache-Control': 'public, s-maxage=3600, stale-while-revalidate=86400',
           'X-Edge-Cache': 'TIMEOUT-STALE-FALLBACK',
         },
       });

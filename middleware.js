@@ -46,15 +46,13 @@ export function middleware(request) {
     return NextResponse.redirect(new URL(targetUrl, request.url));
   }
 
-  // Handle root /: if user already has a resolved branch with coordinates or a specific branch, route directly;
-  // otherwise allow request through to pages/index.js for client-side location detection.
+  // Handle root /: rewrite directly to the default (or selected) store so the first
+  // response is HTTP 200 with pre-rendered HTML instead of a 307 temporary redirect.
   if (pathname === "/") {
-    const branch = request.cookies.get("selectedBranch")?.value;
-    const currentLatLng = request.cookies.get("currentLatLng")?.value;
-    if (branch && (currentLatLng || branch !== "blaban")) {
-      const url = new URL(`/store/${branch}?module=blaban`, request.url);
-      return NextResponse.redirect(url);
-    }
+    const branch = request.cookies.get("selectedBranch")?.value || "blaban";
+    const rewriteUrl = new URL(`/store/${branch}`, request.url);
+    rewriteUrl.searchParams.set("module", "blaban");
+    return NextResponse.rewrite(rewriteUrl);
   }
 
   // Check if request already has module/module_id param

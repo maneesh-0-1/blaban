@@ -706,13 +706,15 @@ const NewNavBar = ({ configData }) => {
         onSignInClick={() => setOpenSignIn(true)}
       />
 
-      <AuthModal
-        modalFor={modalFor}
-        setModalFor={setModalFor}
-        open={openSignIn}
-        handleClose={handleClose}
-        initialView={authInitialView}
-      />
+      {openSignIn && (
+        <AuthModal
+          modalFor={modalFor}
+          setModalFor={setModalFor}
+          open={openSignIn}
+          handleClose={handleClose}
+          initialView={authInitialView}
+        />
+      )}
 
       {openForgotPasswordModal && (
         <CustomModal

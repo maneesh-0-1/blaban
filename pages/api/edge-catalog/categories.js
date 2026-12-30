@@ -13,6 +13,7 @@ export default async function handler(req) {
     const lang = rawLang && rawLang.toLowerCase().startsWith('ar') ? 'ar' : 'en';
 
     url.searchParams.forEach((value, key) => {
+      if (key === 'guest_id') return;
       backendUrl.searchParams.set(key, value);
     });
     backendUrl.searchParams.set('locale', lang);
@@ -33,10 +34,9 @@ export default async function handler(req) {
     const moduleId = (rawModuleId && rawModuleId !== 'blaban' && !isNaN(Number(rawModuleId)) && Number(rawModuleId) > 0) ? String(rawModuleId) : '2';
     headers.set('moduleId', moduleId);
 
-    // Check if this request carries an auth token or guest cart (never cache authenticated/user requests)
+    // Check if this request carries an auth token (never cache authenticated/user requests)
     const authHeader = req.headers.get('authorization') || req.headers.get('Authorization');
-    const guestHeader = req.headers.get('guest_id') || req.headers.get('guestId') || url.searchParams.get('guest_id');
-    const shouldBypassCache = Boolean(authHeader || guestHeader || req.method !== 'GET');
+    const shouldBypassCache = Boolean(authHeader || req.method !== 'GET');
 
     const response = await fetch(backendUrl.toString(), {
       method: req.method || 'GET',

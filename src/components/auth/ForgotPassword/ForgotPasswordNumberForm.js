@@ -28,7 +28,6 @@ import { forgot_password_header } from "utils/staticTexts";
 import { getLanguage } from "helper-functions/getLanguage";
 import { CustomOutlinedInput } from "components/wallet/WalletBoxComponent";
 import CustomTextFieldWithFormik from "components/form-fields/CustomTextFieldWithFormik";
-import AuthModal from "components/auth/AuthModal";
 import {
   setOpenForgotPasswordModal,
   setOpenSignInModal,

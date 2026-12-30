@@ -104,44 +104,77 @@ export const normalizeResponse = (data) => {
   return data;
 };
 
-const fetchPage = async (params) => {
-  let data;
-  try {
-    const res = await MainApi.get(buildUrl(params));
-    data = res?.data;
-  } catch (err) {
-    console.warn("Primary store items fetch error:", err?.message || err);
-    data = {
-      total_size: 0,
-      limit: params?.limit || 30,
-      offset: params?.offset || 1,
-      categories: [],
-      products: [],
-      category_wise_items: {},
-    };
+const inFlightPageCache = new Map();
+
+export const fetchCatalogPage = async (params) => {
+  const urlKey = buildUrl(params);
+  const existing = inFlightPageCache.get(urlKey);
+  if (existing) {
+    return existing;
   }
-  let normalized = normalizeResponse(data);
-
-  // If a branch currently has 0 products/categories in the backend,
-  // fallback to main B.Laban catalog (store_id: 2) so the customer sees all products.
-  const hasNoProducts =
-    !normalized ||
-    normalized.total_size === 0 ||
-    (!normalized.products?.length && !normalized.categories?.length);
-
-  if (hasNoProducts && params?.storeId && String(params.storeId) !== "2") {
+  const promise = (async () => {
+    let data;
     try {
-      const fallbackUrl = buildUrl({ ...params, storeId: 2 });
-      const { data: fallbackData } = await MainApi.get(fallbackUrl);
-      if (fallbackData) {
-        return normalizeResponse(fallbackData);
-      }
+      const res = await MainApi.get(urlKey);
+      data = res?.data;
     } catch (err) {
-      console.warn("Fallback to main store failed:", err);
+      console.warn("Primary store items fetch error:", err?.message || err);
+      data = {
+        total_size: 0,
+        limit: params?.limit || 30,
+        offset: params?.offset || 1,
+        categories: [],
+        products: [],
+        category_wise_items: {},
+      };
     }
-  }
+    let normalized = normalizeResponse(data);
 
-  return normalized;
+    // If a branch currently has 0 products/categories in the backend,
+    // fallback to main B.Laban catalog (store_id: 2) so the customer sees all products.
+    const hasNoProducts =
+      !normalized ||
+      normalized.total_size === 0 ||
+      (!normalized.products?.length && !normalized.categories?.length);
+
+    if (hasNoProducts && params?.storeId && String(params.storeId) !== "2") {
+      try {
+        const fallbackUrl = buildUrl({ ...params, storeId: 2 });
+        const { data: fallbackData } = await MainApi.get(fallbackUrl);
+        if (fallbackData) {
+          return normalizeResponse(fallbackData);
+        }
+      } catch (err) {
+        console.warn("Fallback to main store failed:", err);
+      }
+    }
+
+    return normalized;
+  })();
+
+  inFlightPageCache.set(urlKey, promise);
+  // Keep entry briefly so an immediate scroll-triggered fetchNextPage reuses it,
+  // then clean up so future filter/refetch cycles stay fresh.
+  promise
+    .then((res) => {
+      if (!res?.products?.length) {
+        if (inFlightPageCache.get(urlKey) === promise) {
+          inFlightPageCache.delete(urlKey);
+        }
+        return;
+      }
+      setTimeout(() => {
+        if (inFlightPageCache.get(urlKey) === promise) {
+          inFlightPageCache.delete(urlKey);
+        }
+      }, 30000);
+    })
+    .catch(() => {
+      if (inFlightPageCache.get(urlKey) === promise) {
+        inFlightPageCache.delete(urlKey);
+      }
+    });
+  return promise;
 };
 
 export default function useGetStoreCategoriesItems(pageParams, options = {}) {
@@ -162,7 +195,7 @@ export default function useGetStoreCategoriesItems(pageParams, options = {}) {
       zoneid,
     ],
     ({ pageParam = 1 }) =>
-      fetchPage({
+      fetchCatalogPage({
         ...pageParams,
         offset: pageParam,
         limit: effectiveLimit,

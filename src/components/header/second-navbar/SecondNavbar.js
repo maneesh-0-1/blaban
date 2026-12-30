@@ -52,7 +52,10 @@ import { getCurrentModuleType } from "helper-functions/getCurrentModuleType";
 import Box from "@mui/material/Box";
 import cookie from "js-cookie";
 import CustomModal from "components/modal";
-import ForgotPassword from "components/auth/ForgotPassword/ForgotPassword";
+const ForgotPassword = dynamic(
+  () => import("components/auth/ForgotPassword/ForgotPassword"),
+  { ssr: false }
+);
 import {
   setOpenForgotPasswordModal,
   setOpenSignInModal,
@@ -605,13 +608,15 @@ const SecondNavBar = ({ configData }) => {
             />
           </Toolbar>
         </CustomContainer>
-        <AuthModal
-          modalFor={modalFor}
-          setModalFor={setModalFor}
-          open={openSignIn}
-          handleClose={handleClose}
-          initialView={authInitialView}
-        />
+        {openSignIn && (
+          <AuthModal
+            modalFor={modalFor}
+            setModalFor={setModalFor}
+            open={openSignIn}
+            handleClose={handleClose}
+            initialView={authInitialView}
+          />
+        )}
         {openForgotPasswordModal && (
           <CustomModal
             handleClose={() => dispatch(setOpenForgotPasswordModal(false))}

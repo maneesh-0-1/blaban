@@ -16,11 +16,8 @@ const fetchGroupedCart = async () => {
     if (!token && !guestId) {
       return [];
     }
-    const query = new URLSearchParams();
-    if (guestId) query.set("guest_id", guestId);
-    const queryString = query.toString();
-    const url = queryString ? `${cart_get_all}?${queryString}` : cart_get_all;
-    const { data } = await MainApi.get(url);
+    const params = !token && guestId ? { guest_id: guestId } : {};
+    const { data } = await MainApi.get(cart_get_all, { params });
     return data || [];
   } catch (err) {
     if (err?.response?.status === 401) {

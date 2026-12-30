@@ -119,7 +119,7 @@ const Top = ({
       }
     }
     return list;
-  }, [apiBanners, propBannersData, bannerCover, storeDetails]);
+  }, [apiBanners, initialBanners, propBannersData, bannerCover, storeDetails]);
 
   const handleBannerClick = (banner) => {
     if (!banner) return;
@@ -180,7 +180,7 @@ const Top = ({
     <>
       {firstBannerSrc && (
         <Head>
-          <link rel="preload" as="image" href={firstBannerSrc} fetchpriority="high" />
+          <link rel="preload" as="image" href={firstBannerSrc} fetchPriority="high" />
         </Head>
       )}
     <Box

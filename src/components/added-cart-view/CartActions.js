@@ -102,12 +102,14 @@ const CartActions = (props) => {
           setOpenAuth={setOpenAuth}
         />
       )}
-      <AuthModal
-        modalFor={modalFor}
-        setModalFor={setModalFor}
-        open={openAuth}
-        handleClose={() => setOpenAuth(false)}
-      />
+      {openAuth && (
+        <AuthModal
+          modalFor={modalFor}
+          setModalFor={setModalFor}
+          open={openAuth}
+          handleClose={() => setOpenAuth(false)}
+        />
+      )}
     </Stack>
   );
 };

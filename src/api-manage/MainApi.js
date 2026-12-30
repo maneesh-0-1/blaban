@@ -1,14 +1,36 @@
-
-
 import axios from "axios";
 import { getCleanToken, isValidToken } from "../helper-functions/getToken";
+
 export const baseUrl =
   typeof window !== "undefined"
     ? "/backend-api"
     : (process.env.NEXT_PUBLIC_BASE_URL || "https://admin.domains4gulf.com").replace(/\/+$/, "");
+
+const PUBLIC_CACHEABLE_ENDPOINTS = [
+  "/api/v1/module",
+  "/api/v1/react-landing-page",
+  "/api/v1/items/suggested",
+  "/api/v1/store-categories/items",
+  "/api/v1/categories",
+  "/api/v1/banners",
+  "/api/v1/config",
+  "/api/v1/stores/details/",
+];
+
+const isPublicCacheableGet = (config) => {
+  const method = (config.method || "get").toLowerCase();
+  if (method !== "get") return false;
+  const rawUrl = typeof config.url === "string" ? config.url : "";
+  const pathOnly = rawUrl.split("?")[0];
+  return PUBLIC_CACHEABLE_ENDPOINTS.some(
+    (prefix) => pathOnly === prefix || pathOnly.startsWith(`${prefix}/`) || pathOnly.startsWith(prefix)
+  );
+};
+
 const MainApi = axios.create({
   baseURL: baseUrl,
 });
+
 MainApi.interceptors.request.use(function (config) {
   let zoneid = undefined;
   let token = undefined;
@@ -18,6 +40,12 @@ MainApi.interceptors.request.use(function (config) {
   let hostname = process.env.NEXT_CLIENT_HOST_URL;
   let moduleid = undefined;
   let moduleSlug = "blaban";
+
+  if (config.url && !config.url.startsWith("/") && !config.url.startsWith("http")) {
+    config.url = "/" + config.url;
+  }
+
+  const isPublicGet = isPublicCacheableGet(config);
 
   // Discard any malformed Authorization header that might have been manually passed in config
   if (config.headers) {
@@ -46,8 +74,15 @@ MainApi.interceptors.request.use(function (config) {
     moduleid = storedModule?.id || localStorage.getItem("selectedModuleId") || 2;
     moduleSlug = storedModule?.slug || localStorage.getItem("selectedModuleIdentifier") || "blaban";
   }
-  config.headers.latitude = currentLocation?.lat || 0
-    config.headers.longitude = currentLocation?.lng || 0
+
+  if (!isPublicGet || (typeof config.url === "string" && config.url.includes("/api/v1/config"))) {
+    config.headers.latitude = currentLocation?.lat || 0;
+    config.headers.longitude = currentLocation?.lng || 0;
+  } else {
+    delete config.headers.latitude;
+    delete config.headers.longitude;
+  }
+
   const zoneidIsValid =
     zoneid &&
     zoneid !== "undefined" &&
@@ -65,6 +100,7 @@ MainApi.interceptors.request.use(function (config) {
         return false;
       }
     })();
+
   if (zoneidIsValid) {
     config.headers.zoneId = zoneid;
     delete config.headers.zoneid;
@@ -87,9 +123,6 @@ MainApi.interceptors.request.use(function (config) {
     delete config.headers.zoneid;
   }
 
-  if (config.url && !config.url.startsWith("/") && !config.url.startsWith("http")) {
-    config.url = "/" + config.url;
-  }
   config.params = config.params || {};
   if (!config.params.module) {
     config.params.module = moduleSlug || "blaban";
@@ -106,11 +139,23 @@ MainApi.interceptors.request.use(function (config) {
     typeof config.url === "string" &&
     config.url.includes("auth/guest/request");
 
-  if (typeof window !== "undefined") {
+  const urlHasGuestId =
+    typeof config.url === "string" && /[?&]guest_id=/.test(config.url);
+
+  if (isPublicGet) {
+    // Public read-only endpoints must NEVER send guest_id or cookies so Vercel Edge Cache can HIT
+    config.withCredentials = false;
+    delete config.params.guest_id;
+    delete config.headers.guest_id;
+    delete config.headers.guestId;
+    if (token) {
+      delete config.headers.authorization;
+      delete config.headers.Authorization;
+    }
+  } else if (typeof window !== "undefined") {
     const storedGuestId = localStorage.getItem("guest_id");
     if (storedGuestId && storedGuestId !== "null" && storedGuestId !== "undefined") {
-      config.params = config.params || {};
-      if (!token && !config.params.guest_id) {
+      if (!token && !config.params.guest_id && !urlHasGuestId) {
         config.params.guest_id = storedGuestId;
       }
       if (!token) {
@@ -119,11 +164,11 @@ MainApi.interceptors.request.use(function (config) {
     }
   }
 
-  if (token && !isGuestAuthEndpoint) {
+  if (token && !isGuestAuthEndpoint && !isPublicGet) {
     config.headers.authorization = `Bearer ${token}`;
     delete config.headers.Authorization;
   } else {
-    // If token is missing, invalid, or endpoint is guest auth, explicitly delete/omit Authorization header
+    // If token is missing, invalid, public read, or guest auth, explicitly omit Authorization header
     delete config.headers.authorization;
     delete config.headers.Authorization;
     if (config.headers) {
@@ -137,6 +182,7 @@ MainApi.interceptors.request.use(function (config) {
       delete config.headers.common["Authorization"];
     }
   }
+
   if (language) {
     config.headers["X-localization"] = language;
     config.params = config.params || {};
@@ -146,10 +192,10 @@ MainApi.interceptors.request.use(function (config) {
   }
   if (hostname) config.headers["origin"] = hostname;
   config.headers["X-software-id"] = software_id;
-  config.headers["Accept"] = 'application/json';
-  config.headers["ngrok-skip-browser-warning"] = true;
+  config.headers["Accept"] = "application/json";
   return config;
 });
+
 MainApi.interceptors.response.use(
   (response) => response,
   (error) => {
@@ -165,7 +211,7 @@ MainApi.interceptors.response.use(
         localStorage.removeItem("token");
       }
     }
-    if (typeof window !== "undefined" && status === 422 ) {
+    if (typeof window !== "undefined" && status === 422) {
       window.location.href = "/";
     }
 
@@ -185,7 +231,7 @@ MainApi.interceptors.response.use(
           return Promise.resolve({
             data: {
               total_size: 0,
-              limit: 30,
+              limit: 20,
               offset: 1,
               categories: [],
               products: [],
@@ -221,6 +267,5 @@ MainApi.interceptors.response.use(
     return Promise.reject(error);
   }
 );
-
 
 export default MainApi;
