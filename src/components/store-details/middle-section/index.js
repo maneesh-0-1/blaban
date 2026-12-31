@@ -1381,38 +1381,30 @@ const MiddleSection = (props) => {
                               {section.title}
                             </Typography>
 
-                            {/* ── Products: Horizontal swipeable row (default) or Multi-col grid (expanded) ── */}
+                            {/* ── Products: Responsive full-width grid (never cuts off cards on mobile or desktop) ── */}
                             {!isExpanded ? (
                               <Box
                                 sx={{
-                                  display: "flex",
+                                  display: "grid",
                                   gap: { xs: 1.5, sm: 2, md: 2.5 },
-                                  overflowX: "auto",
-                                  scrollSnapType: "x mandatory",
+                                  gridTemplateColumns: {
+                                    xs: "repeat(2, 1fr)",
+                                    md: "repeat(4, 1fr)",
+                                  },
                                   py: 1,
                                   px: 0.5,
-                                  mx: { xs: -0.5, md: 0 },
-                                  scrollbarWidth: "none",
-                                  "&::-webkit-scrollbar": { display: "none" },
                                 }}
                               >
-                                {(section.items.slice(0, 8)).map((item, itemIdx) => (
-                                  <Box
+                                {(section.items.slice(0, 4)).map((item, itemIdx) => (
+                                  <NewProductCard
                                     key={`${section.key}-${item?.id}`}
-                                    sx={{
-                                      scrollSnapAlign: "start",
-                                      flexShrink: 0,
-                                    }}
-                                  >
-                                    <NewProductCard
-                                      item={item}
-                                      variant="vertical"
-                                      isStore
-                                      priority={idx === 0 && itemIdx < 6}
-                                      loading={idx === 0 && itemIdx < 6 ? "eager" : "lazy"}
-                                      cardWidth={{ xs: "155px", sm: "175px", md: "205px" }}
-                                    />
-                                  </Box>
+                                    item={item}
+                                    variant="vertical"
+                                    isStore
+                                    priority={idx === 0 && itemIdx < 4}
+                                    loading={idx === 0 && itemIdx < 4 ? "eager" : "lazy"}
+                                    cardWidth="100%"
+                                  />
                                 ))}
                               </Box>
                             ) : (
@@ -1444,8 +1436,8 @@ const MiddleSection = (props) => {
                               </Box>
                             )}
 
-                            {/* ── "View all" Pill Button (matching labanxlaban reference) ── */}
-                            {section.items.length > 2 && (
+                            {/* ── "View all" Pill Button (show only when more than 4 items exist) ── */}
+                            {section.items.length > 4 && (
                               <Box sx={{ display: "flex", justifyContent: "center", pt: 1, pb: 0.5 }}>
                                 <Button
                                   variant="outlined"
