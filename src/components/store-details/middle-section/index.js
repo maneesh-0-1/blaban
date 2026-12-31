@@ -838,25 +838,24 @@ const MiddleSection = (props) => {
     return () => window.removeEventListener("scroll", onFirstScroll);
   }, []);
 
-  // Warm the next 2 pages in parallel in the browser/Edge cache once the user scrolls,
-  // avoiding sequential 5-6s cold-cache stalls on each scroll batch.
+  // Warm only the SINGLE next page in the Edge/browser cache once the user scrolls.
+  // Fetching 1 page at a time prevents concurrent cold misses from saturating Laravel
+  // PHP-FPM workers and timing out at 20s, while warm Edge HITs return in ~55ms.
   useEffect(() => {
-    if (!hasUserScrolled || !hasNextPage || state.searchKey) return;
+    if (!hasUserScrolled || !hasNextPage || isFetchingNextPage || state.searchKey) return;
     const loadedCount = data?.pages?.length || 1;
     const totalSize = data?.pages?.[0]?.total_size || 0;
-    const totalPages = totalSize > 0 ? Math.ceil(totalSize / limit) : loadedCount + 2;
-    const maxWarmOffset = Math.min(totalPages, loadedCount + 2);
-    for (let nextOff = loadedCount + 1; nextOff <= maxWarmOffset; nextOff++) {
-      if (!prefetchedOffsetsRef.current.has(nextOff)) {
-        prefetchedOffsetsRef.current.add(nextOff);
-        fetchCatalogPage({
-          ...pageParams,
-          offset: nextOff,
-          limit,
-        }).catch(() => {});
-      }
+    const totalPages = totalSize > 0 ? Math.ceil(totalSize / limit) : loadedCount + 1;
+    const nextOff = loadedCount + 1;
+    if (nextOff <= totalPages && !prefetchedOffsetsRef.current.has(nextOff)) {
+      prefetchedOffsetsRef.current.add(nextOff);
+      fetchCatalogPage({
+        ...pageParams,
+        offset: nextOff,
+        limit,
+      }).catch(() => {});
     }
-  }, [hasUserScrolled, hasNextPage, data?.pages?.length, state.searchKey, storeId]);
+  }, [hasUserScrolled, hasNextPage, isFetchingNextPage, data?.pages?.length, state.searchKey, storeId]);
 
   const { ref: scrollTriggerRef, inView: bottomInView } = useInView({
     rootMargin: "1000px 0px",
@@ -1474,39 +1473,56 @@ const MiddleSection = (props) => {
                           ref={scrollTriggerRef}
                           sx={{
                             width: "100%",
-                            display: "flex",
-                            alignItems: "center",
-                            justifyContent: "center",
-                            py: 2.5,
+                            py: 2,
                           }}
                         >
                           {isFetchingNextPage ? (
-                            <DotSpin />
-                          ) : (
-                            <Button
-                              variant="outlined"
-                              onClick={() => {
-                                if (!isFetchingNextPage) fetchNextPage();
-                              }}
+                            <Box
                               sx={{
-                                borderRadius: "50px",
-                                borderColor: "#0099cc",
-                                borderWidth: "1.5px",
-                                color: "#0099cc",
-                                fontWeight: 700,
-                                textTransform: "none",
-                                fontSize: { xs: "13px", md: "14px" },
-                                px: { xs: 3.5, md: 4.5 },
-                                py: 0.75,
-                                "&:hover": {
-                                  borderColor: "#007ea8",
-                                  borderWidth: "1.5px",
-                                  backgroundColor: alpha("#0099cc", 0.08),
+                                display: "grid",
+                                gap: { xs: 1.5, sm: 2, md: 2.5 },
+                                gridTemplateColumns: {
+                                  xs: "repeat(2, 1fr)",
+                                  md: "repeat(4, 1fr)",
                                 },
+                                px: 0.5,
                               }}
                             >
-                              {t("Load more")}
-                            </Button>
+                              {[0, 1, 2, 3].map((i) => (
+                                <ProductCardSimmer
+                                  key={`next-page-skeleton-${i}`}
+                                  variant="vertical"
+                                  cardWidth="100%"
+                                />
+                              ))}
+                            </Box>
+                          ) : (
+                            <Box sx={{ display: "flex", justifyContent: "center" }}>
+                              <Button
+                                variant="outlined"
+                                onClick={() => {
+                                  if (!isFetchingNextPage) fetchNextPage();
+                                }}
+                                sx={{
+                                  borderRadius: "50px",
+                                  borderColor: "#0099cc",
+                                  borderWidth: "1.5px",
+                                  color: "#0099cc",
+                                  fontWeight: 700,
+                                  textTransform: "none",
+                                  fontSize: { xs: "13px", md: "14px" },
+                                  px: { xs: 3.5, md: 4.5 },
+                                  py: 0.75,
+                                  "&:hover": {
+                                    borderColor: "#007ea8",
+                                    borderWidth: "1.5px",
+                                    backgroundColor: alpha("#0099cc", 0.08),
+                                  },
+                                }}
+                              >
+                                {t("Load more")}
+                              </Button>
+                            </Box>
                           )}
                         </Box>
                       )}

@@ -110,9 +110,9 @@ export default async function handler(req) {
 
   const cacheKey = `${backendUrl.searchParams.toString()}&zone=${zoneId}&mod=${moduleId}&lang=${lang}`;
 
-  // Timeout: 20 seconds to allow cold upstream backend queries to finish and cache
+  // Timeout: 25 seconds to allow cold upstream backend queries to finish and populate Edge cache
   const controller = new AbortController();
-  const timeoutId = setTimeout(() => controller.abort(), 20000);
+  const timeoutId = setTimeout(() => controller.abort(), 25000);
 
   try {
     const response = await fetch(backendUrl.toString(), {
@@ -130,9 +130,9 @@ export default async function handler(req) {
           status: 200,
           headers: {
             'Content-Type': 'application/json',
-            'Cache-Control': 'public, s-maxage=3600, stale-while-revalidate=86400',
-            'CDN-Cache-Control': 'public, s-maxage=3600, stale-while-revalidate=86400',
-            'Vercel-CDN-Cache-Control': 'public, s-maxage=3600, stale-while-revalidate=86400',
+            'Cache-Control': 'public, s-maxage=86400, stale-while-revalidate=604800',
+            'CDN-Cache-Control': 'public, s-maxage=86400, stale-while-revalidate=604800',
+            'Vercel-CDN-Cache-Control': 'public, s-maxage=86400, stale-while-revalidate=604800',
             'X-Edge-Cache': 'STALE-FALLBACK',
           },
         });
@@ -180,9 +180,9 @@ export default async function handler(req) {
       status: 200,
       headers: {
         'Content-Type': 'application/json',
-        'Cache-Control': 'public, s-maxage=3600, stale-while-revalidate=86400',
-        'CDN-Cache-Control': 'public, s-maxage=3600, stale-while-revalidate=86400',
-        'Vercel-CDN-Cache-Control': 'public, s-maxage=3600, stale-while-revalidate=86400',
+        'Cache-Control': 'public, s-maxage=86400, stale-while-revalidate=604800',
+        'CDN-Cache-Control': 'public, s-maxage=86400, stale-while-revalidate=604800',
+        'Vercel-CDN-Cache-Control': 'public, s-maxage=86400, stale-while-revalidate=604800',
         'Cache-Tag': `catalog,products,store-items,lang-${lang}`,
         'Vary': 'zoneId, moduleId, X-localization, Accept-Language, locale',
         'X-Edge-Cache': 'HIT-VERCEL',
@@ -199,9 +199,9 @@ export default async function handler(req) {
         status: 200,
         headers: {
           'Content-Type': 'application/json',
-          'Cache-Control': 'public, s-maxage=3600, stale-while-revalidate=86400',
-          'CDN-Cache-Control': 'public, s-maxage=3600, stale-while-revalidate=86400',
-          'Vercel-CDN-Cache-Control': 'public, s-maxage=3600, stale-while-revalidate=86400',
+          'Cache-Control': 'public, s-maxage=86400, stale-while-revalidate=604800',
+          'CDN-Cache-Control': 'public, s-maxage=86400, stale-while-revalidate=604800',
+          'Vercel-CDN-Cache-Control': 'public, s-maxage=86400, stale-while-revalidate=604800',
           'X-Edge-Cache': 'TIMEOUT-STALE-FALLBACK',
         },
       });
